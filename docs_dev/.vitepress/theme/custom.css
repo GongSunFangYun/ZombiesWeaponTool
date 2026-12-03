@@ -1,0 +1,93 @@
+:root {
+  --vp-c-brand-1: #0b7974;
+  --vp-c-brand-2: #08635f;
+  --vp-c-brand-3: #064b48;
+  --vp-c-brand-soft: rgba(11, 121, 116, 0.14);
+  --vp-c-default-1: #0b7974;
+  --vp-c-default-2: #08635f;
+  --vp-c-default-3: #064b48;
+  --vp-c-default-soft: rgba(11, 121, 116, 0.14);
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #f5fffb;
+  --vp-button-brand-bg: #0b7974;
+  --vp-button-brand-hover-text: #f5fffb;
+  --vp-button-brand-hover-bg: #08635f;
+  --vp-button-brand-active-text: #f5fffb;
+  --vp-button-brand-active-bg: #064b48;
+}
+
+.dark {
+  --vp-c-brand-1: #49c8ba;
+  --vp-c-brand-2: #6dd7ca;
+  --vp-c-brand-3: #91e5dc;
+  --vp-c-brand-soft: rgba(73, 200, 186, 0.16);
+  --vp-c-default-1: #49c8ba;
+  --vp-c-default-2: #6dd7ca;
+  --vp-c-default-3: #91e5dc;
+  --vp-c-default-soft: rgba(73, 200, 186, 0.16);
+}
+
+.VPNavBarTitle .logo {
+  image-rendering: auto;
+}
+
+.vp-doc table {
+  display: table;
+  width: 100%;
+}
+
+.vp-doc th {
+  white-space: nowrap;
+}
+
+.vp-doc td code {
+  white-space: nowrap;
+}
+
+.vp-doc img {
+  max-width: 100%;
+  height: auto;
+}
+
+.vp-doc .status-stop {
+  color: #d14b38;
+  font-weight: 700;
+}
+
+.vp-doc .status-run {
+  color: #23865f;
+  font-weight: 700;
+}
+
+.vp-doc .status-attack {
+  color: #397cca;
+  font-weight: 700;
+}
+
+.vp-doc .status-block {
+  color: #a97a1d;
+  font-weight: 700;
+}
+
+.dark .vp-doc .status-stop {
+  color: #ff715b;
+}
+
+.dark .vp-doc .status-run {
+  color: #55d69c;
+}
+
+.dark .vp-doc .status-attack {
+  color: #75a9f2;
+}
+
+.dark .vp-doc .status-block {
+  color: #e5bd62;
+}
+
+@media (max-width: 640px) {
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}

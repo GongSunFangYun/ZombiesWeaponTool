@@ -1,18 +1,8 @@
-//! Binding-name ↔ rdev mapping and simulation.
-//!
-//! Translates between the human-readable binding names produced by crossterm capture
-//! (e.g. `2`, `LALT`, `MB2`) and `rdev`'s global input types, and simulates a tap of either.
-//!
-//! These names are stored in the config file and matched against real input, so they are
-//! intentionally **not** localized (see `lang.rs`).
-
 use rdev::{Button, EventType, Key};
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
-/// Interval between a simulated key press and its release.
-/// Long enough for `SendInput` to register a single click, but not long enough to noticeably
-/// slow the macro rhythm (a 40 ms delay would stack up inside the switch/shoot cycle).
 const TAP_DELAY: Duration = Duration::from_millis(8);
 
 const NUM_KEYS: [Key; 10] = [
@@ -72,7 +62,6 @@ const F_KEYS: [Key; 12] = [
     Key::F12,
 ];
 
-/// Parse a single key name into an `rdev::Key`.
 fn main_key(name: &str) -> Option<Key> {
     let n = name.to_ascii_uppercase();
     if n.len() == 1 {
@@ -83,14 +72,20 @@ fn main_key(name: &str) -> Option<Key> {
             _ => {}
         }
     }
-    if let Some(f) = n.strip_prefix('F').and_then(|s| s.parse::<usize>().ok()) {
-        if (1..=12).contains(&f) {
-            return Some(F_KEYS[f - 1]);
-        }
+    if let Some(f) = n.strip_prefix('F').and_then(|s| s.parse::<usize>().ok())
+        && (1..=12).contains(&f)
+    {
+        return Some(F_KEYS[f - 1]);
     }
     match n.as_str() {
         "LALT" | "ALT" => Some(Key::Alt),
         "RALT" | "ALTGR" => Some(Key::AltGr),
+        "LSHIFT" | "SHIFT" => Some(Key::ShiftLeft),
+        "RSHIFT" => Some(Key::ShiftRight),
+        "LCTRL" | "CTRL" => Some(Key::ControlLeft),
+        "RCTRL" => Some(Key::ControlRight),
+        "LWIN" | "WIN" => Some(Key::MetaLeft),
+        "RWIN" => Some(Key::MetaRight),
         "TAB" => Some(Key::Tab),
         "SPACE" => Some(Key::Space),
         "ENTER" => Some(Key::Return),
@@ -110,7 +105,6 @@ fn main_key(name: &str) -> Option<Key> {
         "NUMLOCK" => Some(Key::NumLock),
         "PRINTSCREEN" => Some(Key::PrintScreen),
         "PAUSE" => Some(Key::Pause),
-        "MENU" => Some(Key::AltGr),
         "PERIOD" => Some(Key::Dot),
         "COMMA" => Some(Key::Comma),
         "SLASH" => Some(Key::Slash),
@@ -126,16 +120,37 @@ fn main_key(name: &str) -> Option<Key> {
     }
 }
 
-/// The "main key" of a binding name, used by the global listener to match key events
-/// (ignores any CTRL/ALT/WIN modifier prefix).
 pub fn binding_main_key(name: &str) -> Option<Key> {
     name.split('+')
-        .last()
+        .next_back()
+        .map(str::trim)
         .and_then(main_key)
 }
 
-/// `rdev` key → binding name (capture mode turns a globally-pressed key into a name storable
-/// in the config). Esc returns `None` (the caller treats it as cancel-capture).
+pub fn normalize_binding(name: &str) -> String {
+    let n = name
+        .split('+')
+        .map(|p| p.trim().to_ascii_uppercase())
+        .collect::<Vec<_>>()
+        .join("+");
+    mouse_alias(&n).map(str::to_string).unwrap_or(n)
+}
+
+fn mouse_alias(upper: &str) -> Option<&'static str> {
+    Some(match upper {
+        "MB1" | "LMB" | "MOUSE1" | "LEFTCLICK" => "MB1",
+        "MB2" | "RMB" | "MOUSE2" | "RIGHTCLICK" => "MB2",
+        "MB3" | "MMB" | "MOUSE3" | "MIDDLE" | "MIDDLECLICK" => "MB3",
+        "MB4" | "MOUSE4" | "XBUTTON1" | "XBUTTON_1" => "MB4",
+        "MB5" | "MOUSE5" | "XBUTTON2" | "XBUTTON_2" => "MB5",
+        _ => return None,
+    })
+}
+
+pub fn is_valid_binding(name: &str) -> bool {
+    binding_to_button(name).is_some() || parse_chord(name).is_some()
+}
+
 pub fn rdev_key_name(k: Key) -> Option<String> {
     use rdev::Key as K;
     let s = match k {
@@ -189,6 +204,12 @@ pub fn rdev_key_name(k: Key) -> Option<String> {
         K::F12 => "F12",
         K::Alt => "LALT",
         K::AltGr => "RALT",
+        K::ShiftLeft => "LSHIFT",
+        K::ShiftRight => "RSHIFT",
+        K::ControlLeft => "LCTRL",
+        K::ControlRight => "RCTRL",
+        K::MetaLeft => "LWIN",
+        K::MetaRight => "RWIN",
         K::Tab => "TAB",
         K::Space => "SPACE",
         K::Return => "ENTER",
@@ -224,33 +245,89 @@ pub fn rdev_key_name(k: Key) -> Option<String> {
     Some(s.to_string())
 }
 
-/// Parse a binding name into `(modifier list, main key)`.
-fn parse_chord(name: &str) -> Option<(Vec<Key>, Key)> {
-    let mut mods = Vec::new();
-    let mut main = None;
-    for part in name.split('+') {
-        match part {
-            "CTRL" => mods.push(Key::ControlLeft),
-            "ALT" => mods.push(Key::Alt),
-            "WIN" => mods.push(Key::MetaLeft),
-            other => main = Some(main_key(other)?),
-        }
-    }
-    Some((mods, main?))
-}
-
-/// Resolve a binding name to a mouse button.
-pub fn binding_to_button(name: &str) -> Option<Button> {
+fn modifier_key(name: &str) -> Option<Key> {
     match name {
-        "MB1" => Some(Button::Left),
-        "MB2" => Some(Button::Right),
-        "MB3" => Some(Button::Middle),
+        "CTRL" => Some(Key::ControlLeft),
+        "ALT" => Some(Key::Alt),
+        "SHIFT" => Some(Key::ShiftLeft),
+        "WIN" => Some(Key::MetaLeft),
         _ => None,
     }
 }
 
-// FIX: the return value used to be ignored; now we log errors in debug builds so that
-// rdev driver issues are easier to diagnose.
+fn parse_chord(name: &str) -> Option<(Vec<Key>, Key)> {
+    let up = name.trim().to_ascii_uppercase();
+    let parts: Vec<&str> = up.split('+').map(str::trim).collect();
+    let (main_part, mod_parts) = parts.split_last()?;
+    let main = main_key(main_part)?;
+    let mut mods = Vec::with_capacity(mod_parts.len());
+    for p in mod_parts {
+        mods.push(modifier_key(p)?);
+    }
+    Some((mods, main))
+}
+
+pub fn binding_to_button(name: &str) -> Option<Button> {
+    let up = name.trim().to_ascii_uppercase();
+    match mouse_alias(&up)? {
+        "MB1" => Some(Button::Left),
+        "MB2" => Some(Button::Right),
+        "MB3" => Some(Button::Middle),
+        "MB4" => Some(Button::Unknown(1)),
+        "MB5" => Some(Button::Unknown(2)),
+        _ => None,
+    }
+}
+
+pub fn rdev_button_name(b: Button) -> Option<String> {
+    let s = match b {
+        Button::Left => "MB1",
+        Button::Right => "MB2",
+        Button::Middle => "MB3",
+        Button::Unknown(1) => "MB4",
+        Button::Unknown(2) => "MB5",
+        Button::Unknown(_) => return None,
+    };
+    Some(s.to_string())
+}
+
+static PENDING_RELEASE: Mutex<Vec<EventType>> = Mutex::new(Vec::new());
+
+const RELEASE_ATTEMPTS: u32 = 5;
+
+fn release_reliably(et: &EventType) -> bool {
+    for attempt in 0..RELEASE_ATTEMPTS {
+        if attempt > 0 {
+            thread::sleep(Duration::from_millis(2 << attempt.min(3)));
+        }
+        if simulate_press(et) {
+            return true;
+        }
+    }
+    let mut p = PENDING_RELEASE.lock().unwrap_or_else(|e| e.into_inner());
+    if !p.contains(et) {
+        p.push(*et);
+    }
+    false
+}
+
+pub fn release_stuck() -> usize {
+    let list: Vec<EventType> = {
+        let mut p = PENDING_RELEASE.lock().unwrap_or_else(|e| e.into_inner());
+        if p.is_empty() {
+            return 0;
+        }
+        std::mem::take(&mut *p)
+    };
+    let mut still = 0;
+    for et in list {
+        if !release_reliably(&et) {
+            still += 1;
+        }
+    }
+    still
+}
+
 fn simulate_press(et: &EventType) -> bool {
     match rdev::simulate(et) {
         Ok(()) => true,
@@ -262,136 +339,45 @@ fn simulate_press(et: &EventType) -> bool {
     }
 }
 
-/// Simulate one tap of a binding (mouse button or key, supporting CTRL+/ALT+/WIN+ combos).
-///
-/// # Modifier-leak fix
-///
-/// The original implementation could leave a modifier (CTRL/ALT/WIN) permanently "stuck" in
-/// one case: if `simulate_press` failed it returned early *before* releasing the modifier it
-/// had already pressed.
-///
-/// The new implementation uses a "press one-by-one, roll back on failure" strategy:
-/// 1. each modifier that succeeds is recorded into `pressed_mods` immediately;
-/// 2. if any step fails, all recorded modifiers are released **in reverse order** before
-///    returning `false`;
-/// 3. after the main key is pressed, the modifiers are guaranteed to be released no matter
-///    the result.
-///
-/// This keeps the OS keyboard state clean even if `rdev::simulate` fails mid-way, so it
-/// doesn't disturb the player's later native input in the game window.
 pub fn tap_binding(name: &str) -> bool {
-    // --- Mouse-button path (no modifiers; logic unchanged) ---
+    tap_binding_hold(name, TAP_DELAY)
+}
+
+pub fn tap_binding_hold(name: &str, hold: Duration) -> bool {
+    release_stuck();
     if let Some(btn) = binding_to_button(name) {
         let ok1 = simulate_press(&EventType::ButtonPress(btn));
-        thread::sleep(TAP_DELAY);
-        let ok2 = simulate_press(&EventType::ButtonRelease(btn));
+        thread::sleep(hold);
+        let ok2 = release_reliably(&EventType::ButtonRelease(btn));
         return ok1 && ok2;
     }
 
-    // --- Keyboard path ---
     let Some((mods, main)) = parse_chord(name) else {
         return false;
     };
 
-    // Press each modifier one at a time; on any failure, roll back the ones already pressed.
     let mut pressed_mods: Vec<Key> = Vec::with_capacity(mods.len());
     for m in &mods {
         if simulate_press(&EventType::KeyPress(*m)) {
             pressed_mods.push(*m);
         } else {
-            // Roll back: release the already-pressed modifiers in reverse order so the OS
-            // keyboard state stays clean.
             for pm in pressed_mods.iter().rev() {
-                simulate_press(&EventType::KeyRelease(*pm));
+                release_reliably(&EventType::KeyRelease(*pm));
             }
             return false;
         }
     }
 
-    // Press the main key → wait TAP_DELAY → release the main key. Whatever `main_ok` is,
-    // the modifiers must still be released below.
     let main_ok = simulate_press(&EventType::KeyPress(main));
-    thread::sleep(TAP_DELAY);
-    simulate_press(&EventType::KeyRelease(main));
+    thread::sleep(hold);
+    let main_released = release_reliably(&EventType::KeyRelease(main));
 
-    // Release the modifiers in reverse order (mirrors the press order — the nesting the OS
-    // expects for press/release).
     for m in pressed_mods.iter().rev() {
-        simulate_press(&EventType::KeyRelease(*m));
+        release_reliably(&EventType::KeyRelease(*m));
     }
 
-    main_ok
+    main_ok && main_released
 }
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn main_key_parses_digits_letters_fkeys() {
-        assert_eq!(main_key("2"), Some(Key::Num2));
-        assert_eq!(main_key("3"), Some(Key::Num3));
-        assert_eq!(main_key("A"), Some(Key::KeyA));
-        assert_eq!(main_key("Z"), Some(Key::KeyZ));
-        assert_eq!(main_key("F5"), Some(Key::F5));
-        assert_eq!(main_key("F12"), Some(Key::F12));
-    }
-
-    #[test]
-    fn main_key_parses_named_keys() {
-        assert_eq!(main_key("LALT"), Some(Key::Alt));
-        assert_eq!(main_key("RALT"), Some(Key::AltGr));
-        assert_eq!(main_key("TAB"), Some(Key::Tab));
-        assert_eq!(main_key("ENTER"), Some(Key::Return));
-        assert_eq!(main_key("ARROW_LEFT"), Some(Key::LeftArrow));
-        assert_eq!(main_key("SPACE"), Some(Key::Space));
-    }
-
-    #[test]
-    fn binding_main_key_strips_combo_prefix() {
-        assert_eq!(binding_main_key("LALT"), Some(Key::Alt));
-        assert_eq!(binding_main_key("CTRL+1"), Some(Key::Num1));
-        assert_eq!(binding_main_key("ALT+F5"), Some(Key::F5));
-    }
-
-    #[test]
-    fn mouse_buttons() {
-        assert_eq!(binding_to_button("MB1"), Some(Button::Left));
-        assert_eq!(binding_to_button("MB2"), Some(Button::Right));
-        assert_eq!(binding_to_button("MB3"), Some(Button::Middle));
-        assert_eq!(binding_to_button("2"), None);
-    }
-
-    #[test]
-    fn chord_parses() {
-        let (mods, main) = parse_chord("CTRL+1").unwrap();
-        assert_eq!(mods, vec![Key::ControlLeft]);
-        assert_eq!(main, Key::Num1);
-    }
-
-    #[test]
-    fn rdev_key_name_maps_back() {
-        assert_eq!(rdev_key_name(Key::Num2).as_deref(), Some("2"));
-        assert_eq!(rdev_key_name(Key::KeyA).as_deref(), Some("A"));
-        assert_eq!(rdev_key_name(Key::F5).as_deref(), Some("F5"));
-        assert_eq!(rdev_key_name(Key::Alt).as_deref(), Some("LALT"));
-        assert_eq!(rdev_key_name(Key::AltGr).as_deref(), Some("RALT"));
-        assert_eq!(rdev_key_name(Key::Escape), None);
-    }
-
-    /// An invalid binding name must not trigger any simulation (no panic, returns false).
-    #[test]
-    fn tap_binding_invalid_name_returns_false() {
-        // This won't actually call rdev::simulate (unit tests have no system hook), but it
-        // must at least not panic and must return false.
-        let result = tap_binding("INVALID_KEY_NAME_XYZ");
-        assert!(!result);
-    }
-
-    /// An empty binding name is handled safely.
-    #[test]
-    fn tap_binding_empty_returns_false() {
-        let result = tap_binding("");
-        assert!(!result);
-    }
-}
+#[path = "../tests/test_keymap.rs"]
+mod tests;

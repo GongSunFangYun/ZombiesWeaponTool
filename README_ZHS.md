@@ -1,10 +1,4 @@
-<div align="center">
-
-<img src="app.ico" alt="Logo" width="160" height="160">
-
-# ZombiesWeaponTool - Hypixel Zombies 辅助工具
-
-[English](README.md) | [简体中文](README_ZHS.md)
+# ZombiesWeaponTool
 
 [![GitHub release](https://img.shields.io/github/v/release/GongSunFangYun/ZombiesWeaponTool?style=flat-square)]()
 [![Downloads](https://img.shields.io/github/downloads/GongSunFangYun/ZombiesWeaponTool/total?style=flat-square)]()
@@ -13,103 +7,140 @@
 [![Issues](https://img.shields.io/github/issues/GongSunFangYun/ZombiesWeaponTool?style=flat-square)]()
 [![License](https://img.shields.io/github/license/GongSunFangYun/ZombiesWeaponTool?style=flat-square)]()
 
-</div>
+ZombiesWeaponTool是一个运行在Windows终端中的宏软件，面向Minecraft服务器Hypixel中的小游戏Zombies。它把切枪和右键连点拆成两条独立的调度，并提供快速格挡、快速攻击和多配置预设，让玩家不必反复执行相同的按键操作，从而把更多注意力留给走位、选点和临场判断。
 
-ZombiesWeaponTool是一款基于终端（TUI）的全局键鼠自动化工具，主要面向Hypixel Zombies模式及类似玩法的第一人称射击游戏。它通过全局热键触发，激活后按预设配置循环执行宏操作：根据绑定按键自动切枪，同时以精准节奏模拟右键连点。工具基于 Rust 编写，使用 `ratatui`、`crossterm` 构建界面，`rdev` 负责全局输入监听与模拟注入，即使游戏处于前台也能正常工作。
+当前版本：`1.3.0`
 
-<img width="1243" height="732" alt="LOAD" src="https://github.com/user-attachments/assets/6fc0f29d-e735-4e31-beab-72b0c7edfa91" />
+[English](README.md) | [在线帮助](https://zombiesweapontool.dpdns.org) | [最新发布版](https://github.com/GongSunFangYun/ZombiesWeaponTool/releases/latest)
 
----
+![ZombiesWeaponTool中文界面](docs_dev/assets/software_chs.png)
 
-## 功能特性
+## 功能概览
 
-- **三个武器槽位绑定** —— 可为每个槽位分配任意按键（默认数字键 `2`/`3`/`4`）或鼠标按钮。
-- **执行热键**（默认 **左 Alt**）—— 随时启动或停止宏循环。
-- **配置速切热键**（默认 **右 Alt**）—— 在预设的配置文件列表中循环切换。
-- **执行集合** —— 选择参与循环的武器槽及顺序（`A`、`AB`、`ABC`……）。`A` 表示仅使用槽位 #1，`AB` 在 #1 与 #2 之间交替，`ABC` 按 #1 → #2 → #3 顺序循环。
-- **执行方式** —— *长按*（按住热键时运行，松开即停）或 *切换*（按一次启动，再按一次停止）。
-- **乱序执行** —— 每轮开始时随机打乱所选槽位的顺序。
-- **独立定时器** —— 切枪间隔与射击（右键）间隔分别调度，各自支持可配置的 **± 随机抖动**（毫秒）。
-- **配置路由** —— 通过轻量的 `zwtcfg_router.yaml` 文件列出多个 JSON 配置；速切热键按顺序加载并自动跳过无效条目。
-- **配置热管理** —— 在 TUI 界面中即可导出或读取配置。每次编辑都会立即保存到当前激活的配置文件，而外部对该文件的修改也会被后台线程实时检测并自动重载。
-- **会话恢复** —— 在 `~/.zwt` 中记录上次使用的配置、路由表、路由位置及界面语言，下次启动时自动恢复。
-- **中英文双语界面** —— 默认英文；可在「操作」行随时切换至简体中文，偏好设置会保存在会话文件中。
+- 按独立时间表循环切换武器槽，并以另一条时间表执行右键连点。
+- 支持切换和长按两种执行方式，也支持固定顺序和乱序执行。
+- 快速格挡会暂停宏输入，并保持右键格挡，不丢失原来的运行状态。
+- 快速攻击会在攻击前选择近战武器槽，并在攻击后恢复到原来的运行状态。
+- 通过YAML预设管理多个JSON配置，预设支持相对路径和绝对路径。
+- 修改会自动保存，运行期间也会读取有效的外部文件修改。
+- 界面支持简体中文和英文，首次启动时跟随系统语言。
 
----
+## 环境要求
 
-## 系统要求
+- Windows 10或Windows 11。
+- Windows Terminal、WezTerm、Alacritty或其他支持ANSI输出和备用屏幕的终端。
+- 使用`MB4`或`MB5`时，鼠标和键盘驱动需要把侧键作为标准Windows XBUTTON事件上报。
 
-- **Windows** —— 工具使用 Win32 API 实现高精度定时器，并通过 `rdev` 进行全局输入钩子。
-- 支持**原始模式 / 备用屏幕**的终端模拟器（Windows Terminal、Alacritty、WezTerm 等）。
-- 如需嵌入图标及文件元数据，编译时需要将 `rc.exe` 或 `windres` 加入 `PATH`（可选——缺失时仅给出警告，不会导致编译失败）。
+## 快速开始
 
----
+1. 从[最新发布版](https://github.com/GongSunFangYun/ZombiesWeaponTool/releases/latest)下载构建。
+2. 使用Windows Terminal启动，或者直接双击可执行文件。
+3. 把武器槽、近战武器槽和执行宏绑定设置为游戏内实际使用的按键。
+4. 根据操作习惯设置切枪基础延迟、射击基础延迟及其偏移量。
+5. 先在安全窗口测试热键与宏，再进入游戏使用。
+6. 需要完整说明时，打开[在线帮助](https://zombiesweapontool.dpdns.org)。
 
-## 编译与运行
-
-```bash
-cargo build --release
-./target/release/ZombiesWeaponTool.exe
-```
-
-开发调试：`cargo run`。运行测试：`cargo test`。
-
-> 首次启动时，若当前目录下不存在 `zwtcfg.json`，会自动生成一份默认配置。
-
----
-
-## 界面语言
-
-界面默认使用**英文**。如需切换到**简体中文**，在「操作」行找到并确认 `语言切换` 项即可（英文界面下显示为 `Switch Language`）。切回英文同样简单。语言偏好会存入会话文件，下次启动时自动沿用。
-
-也可通过命令行或环境变量强制指定语言（优先级高于会话记录）：
-
-| 方式 | 示例 |
-| --- | --- |
-| 命令行参数 | `ZombiesWeaponTool.exe --lang zh` |
-| 命令行参数（等号形式） | `ZombiesWeaponTool.exe --lang=zh` |
-| 环境变量 | `set ZWT_LANG=zh`（或 `en`） |
-
-`zh` 与 `en` 不区分大小写，并支持常见变体（`zh-cn`、`zh_cn`、`en-us` 等）。
-
----
-
-## TUI 操作说明
+## 界面操作
 
 | 按键 | 作用 |
 | --- | --- |
-| `Tab` / `←` `→` | 横向移动焦点 |
-| `↑` `↓` | 纵向移动焦点（行间切换） |
-| `Enter` | 编辑 / 确认 / 切换当前字段 |
-| *任意键* | 当焦点位于**绑定**字段时，按下任意键即完成绑定 |
-| `Esc` | 取消捕获或编辑，或退出程序 |
-| 执行热键（如 左 Alt） | 全局启动或停止宏 |
-| 速切热键（如 右 Alt） | 全局切换到下一个路由配置 |
+| `Tab` | 按顺序向前移动焦点 |
+| `Shift+Tab` | 按顺序向后移动焦点 |
+| `↑` `↓` `←` `→` | 按界面布局移动到视觉上最近的可聚焦字段 |
+| `Enter` | 绑定按键、编辑数值、切换状态或执行当前操作 |
+| `Esc` | 取消按键绑定或数值编辑，不会退出程序 |
+| `Ctrl+Q` | 停止全部自动化操作并退出程序 |
 
-状态行会显示引擎当前是否在运行（`● 执行中` / `○ 已停止`），以及当前激活的配置文件或路由条目。无效的路由条目会以红色标示。
+绑定字段进入捕获状态后，下一次键盘按键或鼠标按钮输入会立即写入该字段。如果该输入已被其他字段使用，程序会自动交换两个字段的绑定；如果交换后的配置不合法，本次修改会被拒绝并显示原因。
 
----
+## 默认绑定
+
+| 项目 | 默认值 | 作用 |
+| --- | --- | --- |
+| 武器槽#1 | `2` | 执行集合中A槽使用的物品栏按键 |
+| 武器槽#2 | `3` | 执行集合中B槽使用的物品栏按键 |
+| 武器槽#3 | `4` | 执行集合中C槽使用的物品栏按键 |
+| 执行宏绑定 | `LALT` | 启动或停止切枪与射击宏 |
+| 速切配置绑定 | `RALT` | 切换到预设中的下一个有效配置 |
+| 快速格挡绑定 | `MB4` | 启动或结束快速格挡 |
+| 快速攻击绑定 | `MB5` | 执行一次快速攻击 |
+| 近战武器槽绑定 | `1` | 在快速格挡或快速攻击前选择近战武器槽 |
+
+`MB1`只能用于热键类绑定，不能用于武器槽或近战武器槽。`MB4`和`MB5`默认分配给快速格挡与快速攻击；如果鼠标侧键没有反应，请先确认按键未被其他绑定占用，并检查鼠标是否正常上报XBUTTON事件。
+
+## 延迟与执行方式
+
+| 设置项 | 默认值 | 含义 |
+| --- | --- | --- |
+| 执行方式 | 切换 | 切换模式下每次按下执行宏绑定会启动或停止宏；长按模式下按住执行宏绑定时运行，松开后停止 |
+| 执行集合 | `ABC` | 宏使用的武器槽及顺序，可填写1至3个不重复的A、B或C |
+| 乱序执行 | 关闭 | 每轮开始时随机打乱执行集合中的武器槽顺序 |
+| 切枪基础延迟 | `120 ms` | 两次武器槽输入之间的基础等待时间 |
+| 切枪延迟偏移量 | `20 ms` | 每次切枪时在基础延迟上随机增加或减少的时间 |
+| 射击基础延迟 | `75 ms` | 两次右键输入之间的基础等待时间 |
+| 射击延迟偏移量 | `10 ms` | 每次射击时在基础延迟上随机增加或减少的时间 |
+| 快速格挡方式 | 切换 | 切换模式下分别按下开始和结束格挡；长按模式下按住绑定时保持格挡 |
+| 快速攻击前等待延迟 | `100 ms` | 选中近战武器槽后，等待指定时间再点击左键，运行时最多等待1000毫秒 |
+| 快速攻击后恢复延迟 | `50 ms` | 左键点击后的等待时间，结束后恢复之前的宏状态 |
+
+实际使用的随机偏移不会超过基础延迟。切枪基础延迟和射击基础延迟必须大于0，所有延迟值的上限为600000毫秒。
+
+## 执行逻辑
+
+### 切枪与射击宏
+
+宏启动后会分别调度武器槽输入和右键输入。武器槽按执行集合中的顺序推进；关闭乱序执行时重复同一顺序，开启乱序执行时每轮开始时重新打乱所选武器槽。
+
+### 快速格挡
+
+快速格挡会暂停宏输入，按一次近战武器槽绑定，持续按住右键，并在格挡结束后释放右键和恢复之前的运行状态。
+
+| 快速格挡方式 | 行为 |
+| --- | --- |
+| 切换 | 按一次开始格挡，再按一次结束格挡 |
+| 长按 | 按住快速格挡绑定时保持格挡，松开后结束格挡 |
+
+### 快速攻击
+
+快速攻击会暂时暂停宏，按一次近战武器槽绑定，等待快速攻击前等待延迟，点击一次左键，再等待快速攻击后恢复延迟，最后恢复之前的运行状态。
+
+快速攻击前等待延迟用于留出切换到近战武器的游戏时间，快速攻击后恢复延迟用于避免左键点击后立刻恢复切枪和连点。格挡期间触发的快速攻击会被忽略；格挡期间收到的执行请求会保留，并在格挡结束后启动。
+
+## 状态指示
+
+| 状态 | 颜色 | 含义 |
+| --- | --- | --- |
+| `○ 停止操作` | 红色 | 没有宏、快速格挡或快速攻击正在执行 |
+| `● 正在执行` | 绿色 | 切枪与射击宏正在运行 |
+| `● 快速攻击` | 蓝色 | 快速攻击正在执行 |
+| `● 正在格挡` | 黄色 | 快速格挡正在生效，宏输入已暂停 |
+
+载入预设后，状态行会列出预设条目。当前条目会高亮显示，无效条目会以红色显示。
 
 ## 配置文件
 
-### `zwtcfg.json`
+当前配置保存为JSON文件。缺失字段会使用默认值，界面中的修改会立即写回当前配置文件。
 
-主配置文件。字段名即为 JSON 键（英文，不带单位）。缺失字段会自动回退为默认值，因此旧版配置依然兼容。
-
-| JSON 键 | 默认值 | 说明 |
+| JSON键 | 默认值 | 含义 |
 | --- | --- | --- |
-| `weapon_slot_1` | `"2"` | 武器槽位 #1 的按键绑定 |
-| `weapon_slot_2` | `"3"` | 武器槽位 #2 的按键绑定 |
-| `weapon_slot_3` | `"4"` | 武器槽位 #3 的按键绑定 |
-| `execution_hotkey` | `"LALT"` | 启动 / 停止宏的执行热键 |
-| `router_hotkey` | `"RALT"` | 速切配置文件的热键 |
-| `execution_order` | `"ABC"` | 参与循环的槽位及顺序（`A`/`B`/`C`，每个最多出现一次） |
-| `execution_mode` | `"toggle"` | `hold`（长按）或 `toggle`（切换） |
-| `random_execution` | `false` | 每轮是否随机打乱槽位顺序 |
-| `switch_interval` | `100` | 切枪间隔（毫秒） |
-| `switch_interval_offset` | `20` | 切枪间隔的 ± 随机抖动（毫秒） |
-| `shoot_interval` | `50` | 射击（右键）间隔（毫秒） |
-| `shoot_interval_offset` | `10` | 射击间隔的 ± 随机抖动（毫秒） |
+| `weapon_slot_1` | `"2"` | 武器槽A的按键绑定 |
+| `weapon_slot_2` | `"3"` | 武器槽B的按键绑定 |
+| `weapon_slot_3` | `"4"` | 武器槽C的按键绑定 |
+| `execution_hotkey` | `"LALT"` | 执行宏绑定 |
+| `router_hotkey` | `"RALT"` | 速切配置绑定 |
+| `block_hotkey` | `"MB4"` | 快速格挡绑定 |
+| `inventory_hotkey` | `"1"` | 近战武器槽绑定 |
+| `quick_attack_hotkey` | `"MB5"` | 快速攻击绑定 |
+| `quick_attack_equip` | `100` | 快速攻击前等待延迟 |
+| `quick_attack_recover` | `50` | 快速攻击后恢复延迟 |
+| `execution_order` | `"ABC"` | 宏使用的武器槽及顺序 |
+| `execution_mode` | `"toggle"` | 宏执行方式，可选`hold`或`toggle` |
+| `random_execution` | `false` | 是否在每轮开始时打乱武器槽顺序 |
+| `block_mode` | `"toggle"` | 快速格挡方式，可选`hold`或`toggle` |
+| `switch_interval` | `120` | 切枪基础延迟 |
+| `switch_interval_offset` | `20` | 切枪延迟偏移量 |
+| `shoot_interval` | `75` | 射击基础延迟 |
+| `shoot_interval_offset` | `10` | 射击延迟偏移量 |
 
 示例：
 
@@ -120,65 +151,89 @@ cargo build --release
   "weapon_slot_3": "4",
   "execution_hotkey": "LALT",
   "router_hotkey": "RALT",
+  "block_hotkey": "MB4",
+  "inventory_hotkey": "1",
+  "quick_attack_hotkey": "MB5",
+  "quick_attack_equip": 100,
+  "quick_attack_recover": 50,
   "execution_order": "ABC",
   "execution_mode": "toggle",
   "random_execution": false,
-  "switch_interval": 100,
+  "block_mode": "toggle",
+  "switch_interval": 120,
   "switch_interval_offset": 20,
-  "shoot_interval": 50,
+  "shoot_interval": 75,
   "shoot_interval_offset": 10
 }
 ```
 
-> 间隔值必须为正整数。主间隔设为 `0` 会在加载或编辑时被拒绝，以防止进入忙等状态。`execution_order` 只能包含 `A`、`B`、`C`，长度 1 至 3，且不可重复。
+执行集合只能包含A、B、C，每个字符最多出现一次，最终长度必须为1至3。
 
-### `zwtcfg_router.yaml`（速切路由）
+## 预设文件
 
-一份固定格式的 JSON 配置路径列表，供速切功能使用：
+预设是一个YAML文件，使用`config`列表保存多个JSON配置的路径。相对路径以预设文件所在目录为基准，绝对路径按原样使用。
 
 ```yaml
 config:
-  - zwtcfg-2nd.json
-  - zwtcfg-3rd.json
+  - "zwtcfg.json"
+  - "../main.json"
+  - "C:\Users\Public\Profiles\third.json"
 ```
 
-- 路径相对于路由文件所在目录解析，也支持绝对路径。
-- 无效条目（文件不存在或 JSON 格式错误）会在 YAML 中被标注 `# [无效]` 注释，并在速切时自动跳过。
-- 当前生效的条目会在状态行高亮显示。
+载入预设时，第一个有效配置会成为当前配置。速切配置绑定会切换到下一个有效条目，到达末尾后回到开头。无效条目会继续显示在状态行中，并在速切时跳过。
 
-### `~/.zwt`（会话状态）
+## 保存与恢复
 
-存放于用户主目录。这是一个 JSON 快照，记录了上次使用的配置、路由表、路由位置及界面语言。若文件缺失或损坏，程序将以默认配置和英文界面启动。
+- 界面中的修改会立即保存到当前JSON配置文件。
+- 程序运行期间会加载有效的外部文件修改。
+- 外部修改无效时，当前设置会继续生效，程序会继续尝试读取有效文件。
+- 如果外部修改无效后在界面中保存，程序会尝试先创建`.bak`副本。
+- 会话信息保存在`%USERPROFILE%\.zwt`，记录上次配置、预设文件、预设位置和界面语言。
 
----
+如果上次配置不可用，程序会回退到预设中的第一个有效条目，再回退到工作目录中的`zwtcfg.json`。如果`zwtcfg.json`不存在，程序会自动生成默认配置。
 
-## 绑定名称
+## 在线帮助与语言
 
-绑定使用人类可读的名称（不区分大小写）：
+在线帮助地址：
 
-- **按键：** `0`–`9`、`A`–`Z`、`F1`–`F12`、`TAB`、`SPACE`、`ENTER`、`BACKSPACE`、`DEL`、`INSERT`、`HOME`、`END`、`PAGEUP`、`PAGEDOWN`、`ARROW_LEFT`、`ARROW_RIGHT`、`ARROW_UP`、`ARROW_DOWN`、`CAPSLOCK`、`SCROLLLOCK`、`NUMLOCK`、`PRINTSCREEN`、`PAUSE`、`MENU`、`PERIOD`、`COMMA`、`SLASH`、`BACKSLASH`、`MINUS`、`EQUALS`、`LBRACKET`、`RBRACKET`、`SEMICOLON`、`APOSTROPHE`、`GRAVE`。
-- **修饰键：** `LALT`（AltGr/`ALT`）、`RALT`（AltGr）、`CTRL`、`WIN` —— 可与 `+` 组合使用，例如 `CTRL+1`、`ALT+F5`。
-- **鼠标按键：** `MB1`（左键）、`MB2`（右键）、`MB3`（中键）。
+<https://zombiesweapontool.dpdns.org>
 
----
+程序首次启动时跟随系统语言，无法识别时回退英文。可在操作区切换简体中文和英文，选择会记录到会话文件。
 
-## 宏循环的工作方式
+也可以在启动时指定语言：
 
-当执行热键被触发时（*长按*模式下按住即运行；*切换*模式下每按一次切换运行状态），引擎会启动一个循环，独立调度两项任务：
+```powershell
+ZombiesWeaponTool.exe --lang zh
+ZombiesWeaponTool.exe --lang=en
+$env:ZWT_LANG = "zh"
+```
 
-1. **切枪** —— 每隔 `切枪间隔 ± 抖动` 毫秒，按下当前槽位对应的按键，并按 `execution_order` 定义的顺序循环推进（若启用乱序则每轮重新打乱）。
-2. **射击** —— 每隔 `射击间隔 ± 抖动` 毫秒，模拟按下 `MB2`（右键）。
+`zh`和`en`不区分大小写，也接受`zh-cn`、`zh_cn`和`en-us`等常见变体。
 
-引擎在每次循环迭代中都会读取共享配置的最新状态，因此速切配置、外部文件重载、绑定或间隔的修改都会在下一个调度周期立即生效。运行期间，系统定时器精度会被提升至 1 毫秒，结束后自动恢复。
+## 从源码构建
 
-当 TUI 处于**捕获或编辑**模式时，键盘输入会被导向界面用于绑定，而不会驱动宏引擎——这样在设置启动热键时就不会误触宏。
+```powershell
+cargo run
+cargo test
+cargo clippy -- -D warnings
+cargo build --release
+```
 
----
+发布版可执行文件位于`target\release\ZombiesWeaponTool.exe`，窗口标题显示为`ZombiesWeaponTool v1.3.0`。
 
-## 法律与免责声明
+## 文档源码
 
-- **本软件按现状提供，不附带任何形式的担保。**
-- 作者对使用本软件所造成的任何直接或间接损失**概不负责**。
-- 使用者有责任确保自身使用行为符合相关游戏的服务条款及当地法律法规。
+VitePress文档源码位于`docs_dev`。在该目录执行`npm run docs:build`会把GitHub Pages输出写入根目录的`docs`。
 
-© GongSunFangYun。
+```powershell
+cd docs_dev
+npm install
+npm run docs:dev
+npm run docs:build
+```
+
+## 合规使用
+
+本工具会自动化键盘和鼠标输入，这类操作可能与服务器规则或服务条款冲突。使用前请确认Hypixel及你使用的其他服务器允许相关操作。因使用本工具造成的账号封禁、处罚或其他损失由使用者自行承担，作者与贡献者不承担责任。
+
+© GongSunFangYun | <https://github.com/GongSunFangYun/ZombiesWeaponTool>
